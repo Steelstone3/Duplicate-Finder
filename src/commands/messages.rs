@@ -14,6 +14,7 @@ pub enum Message {
     ViewPrependLineNumbersPressed,
     ViewThemeChanged,
     EditorChanged(text_editor::Action),
+    CopyTextToClipboard,
     DuplicateSearchPressed,
     TrimNewlineWhitespacePressed,
     DuplicateRemovePressed,

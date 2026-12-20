@@ -1,5 +1,5 @@
 use crate::models::{duplicate_finder::DuplicateFinder, new_line::NewLine};
-use iced::widget::text_editor::{Action, Edit};
+use iced::widget::text_editor::Content;
 
 impl DuplicateFinder {
     pub fn get_editor_text(&self) -> String {
@@ -7,11 +7,7 @@ impl DuplicateFinder {
     }
 
     pub fn refresh_editor(&mut self, content: String) {
-        self.application_state.content.perform(Action::SelectAll);
-
-        self.application_state
-            .content
-            .perform(Action::Edit(Edit::Paste(content.into())));
+        self.application_state.content = Content::with_text(&content);
     }
 
     pub fn parse_editor_content(&mut self, editor_text: String) -> Vec<NewLine> {

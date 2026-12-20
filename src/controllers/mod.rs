@@ -1,3 +1,4 @@
+pub mod copy_to_clipboard;
 pub mod duplicates;
 pub mod editor;
 pub mod line_numbers;
