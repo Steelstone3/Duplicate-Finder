@@ -1,15 +1,24 @@
 use crate::models::duplicate_finder::DuplicateFinder;
 
 impl DuplicateFinder {
-    pub fn trim_lines(&mut self, editor_text: String) -> String {
-        let new_lines = self.parse_editor_content(editor_text);
+    pub fn trim_lines(&self, editor_text: String) -> String {
+        let mut result = String::with_capacity(editor_text.len());
+        let mut consecutive_newlines = 0;
 
-        new_lines
-            .into_iter()
-            .map(|line| line.content)
-            .filter(|content| !content.trim().is_empty())
-            .collect::<Vec<_>>()
-            .join("\n")
+        for ch in editor_text.chars() {
+            if ch != '\n' {
+                consecutive_newlines = 0;
+                result.push(ch);
+                continue;
+            }
+
+            consecutive_newlines += 1;
+            if consecutive_newlines <= 2 {
+                result.push(ch);
+            }
+        }
+
+        result
     }
 }
 
@@ -20,12 +29,16 @@ mod line_search_should {
 
     #[rstest]
     #[case("", "")]
+    #[case("\n", "\n")]
+    #[case("\n\n", "\n\n")]
+    #[case("\n\n\n", "\n\n")]
     #[case("hi\nhi", "hi\nhi")]
-    #[case("hi\n\nhi", "hi\nhi")]
-    #[case("hi\n\n\nhi", "hi\nhi")]
+    #[case("hi\n\nhi", "hi\n\nhi")]
+    #[case("hi\n\n\nhi", "hi\n\nhi")]
+    #[case("hi\n\n\n\n\nhi", "hi\n\nhi")]
     fn test_trim_lines(#[case] editor_text: String, #[case] expected_editor_text: String) {
         // Given
-        let mut duplicate_finder = DuplicateFinder {
+        let duplicate_finder = DuplicateFinder {
             content: editor_text.clone(),
             ..Default::default()
         };

@@ -1,63 +1,44 @@
 use crate::models::{duplicate_finder::DuplicateFinder, new_line::NewLine};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 impl DuplicateFinder {
     pub fn find_duplicates(&mut self, editor_text: String) {
-        let new_lines = self.parse_editor_content(editor_text);
+        let lines: Vec<&str> = editor_text.split('\n').collect();
 
-        self.duplicate_lines.clear();
-
-        let flattened_new_lines: Vec<String> = new_lines
-            .clone()
-            .into_iter()
-            .map(|line| line.content)
-            .collect();
-
-        let unique_contents: Vec<String> = flattened_new_lines
-            .into_iter()
-            .collect::<HashSet<String>>()
-            .into_iter()
-            .collect();
-
-        for unique_content in unique_contents {
-            let count = new_lines
-                .clone()
-                .iter()
-                .filter(|&x| x.content == unique_content)
-                .count();
-
-            let duplicates: Vec<NewLine> = new_lines
-                .clone()
-                .into_iter()
-                .filter(|line| {
-                    !line.content.is_empty()
-                        && !line.content.chars().all(|char| char == '\n')
-                        && line.content == unique_content
-                        && count > 1
-                })
-                .collect();
-
-            for duplicate in duplicates {
-                self.duplicate_lines.push(duplicate);
+        let mut counts: HashMap<&str, usize> = HashMap::with_capacity(lines.len());
+        for &line in &lines {
+            if !line.is_empty() {
+                *counts.entry(line).or_insert(0) += 1;
             }
-
-            self.duplicate_lines.sort_by_key(|line| line.line_number);
         }
+
+        self.duplicate_lines = lines
+            .into_iter()
+            .enumerate()
+            .filter_map(|(idx, line)| {
+                if !line.is_empty() && counts.get(line).copied().unwrap_or(0) > 1 {
+                    Some(NewLine {
+                        line_number: idx + 1,
+                        content: line.to_string(),
+                    })
+                } else {
+                    None
+                }
+            })
+            .collect();
     }
 
-    pub fn remove_duplicates(&mut self, editor_text: String) -> String {
-        let new_lines = self.parse_editor_content(editor_text);
-
+    pub fn remove_duplicates(editor_text: String) -> String {
         let mut seen = HashSet::new();
-        let mut filtered_lines = Vec::new();
+        let mut lines = Vec::new();
 
-        for line in new_lines {
-            if seen.insert(line.content.clone()) || line.content.clone() == "" {
-                filtered_lines.push(line.content.clone());
+        for line in editor_text.lines() {
+            if line.is_empty() || seen.insert(line) {
+                lines.push(line);
             }
         }
 
-        filtered_lines.join("\n")
+        lines.join("\n")
     }
 }
 
@@ -102,13 +83,8 @@ mod duplicates_should {
     #[case("hi\n\nhi\nthere\n\nwhere", "hi\n\nthere\n\nwhere")]
     #[case("\n\nhi\nhi\nlow\ntnt\nlow\nspade\nhi", "\n\nhi\nlow\ntnt\nspade")]
     fn test_remove_duplicates(#[case] editor_text: String, #[case] expected_content: String) {
-        // Given
-        let mut duplicate_finder = DuplicateFinder {
-            ..Default::default()
-        };
-
         // When
-        let content = duplicate_finder.remove_duplicates(editor_text);
+        let content = DuplicateFinder::remove_duplicates(editor_text);
 
         // Then
         pretty_assertions::assert_eq!(expected_content, content);

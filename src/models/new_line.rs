@@ -2,7 +2,7 @@ use std::fmt::Display;
 
 #[derive(PartialEq, Debug, Clone)]
 pub struct NewLine {
-    pub line_number: u128,
+    pub line_number: usize,
     pub content: String,
 }
 

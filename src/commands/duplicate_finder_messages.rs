@@ -1,9 +1,6 @@
 use iced::Task;
 
-use crate::{
-    commands::messages::Message, controllers::copy_to_clipboard::copy_text_to_clipboard,
-    models::duplicate_finder::DuplicateFinder,
-};
+use crate::{commands::messages::Message, models::duplicate_finder::DuplicateFinder};
 
 impl DuplicateFinder {
     pub fn update(&mut self, message: Message) -> Task<Message> {
@@ -33,7 +30,12 @@ impl DuplicateFinder {
                 self.application_state.content.perform(action);
                 Task::none()
             }
-            Message::CopyTextToClipboard => copy_text_to_clipboard(self.get_editor_text()),
+            Message::CopyTextToClipboard => self.copy_text_to_clipboard(),
+            Message::PasteClipboard => self.paste_from_clipboard(),
+            Message::ReplaceEditorFromClipboard(clipboard_text) => {
+                self.replace_editor_from_clipboard(clipboard_text);
+                Task::none()
+            }
             Message::DuplicateSearchPressed => {
                 let editor_content = self.get_editor_text();
                 let content = self.remove_prepend(editor_content);
@@ -53,7 +55,16 @@ impl DuplicateFinder {
                 let editor_content = self.get_editor_text();
                 let content = self.remove_prepend(editor_content);
                 self.refresh_editor(content);
-                let filtered_content = self.remove_duplicates(self.get_editor_text());
+                let filtered_content = DuplicateFinder::remove_duplicates(self.get_editor_text());
+                self.refresh_editor(filtered_content);
+                self.find_duplicates(self.get_editor_text());
+                Task::none()
+            }
+            Message::ExtractUrlsPressed => {
+                let editor_content = self.get_editor_text();
+                let content = self.remove_prepend(editor_content);
+                self.refresh_editor(content);
+                let filtered_content = DuplicateFinder::extract_urls(self.get_editor_text());
                 self.refresh_editor(filtered_content);
                 self.find_duplicates(self.get_editor_text());
                 Task::none()
