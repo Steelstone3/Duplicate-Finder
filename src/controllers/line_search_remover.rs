@@ -14,7 +14,7 @@ impl DuplicateFinder {
     }
 
     pub fn remove_search_keyword(&mut self, editor_text: String) -> String {
-        let new_lines = self.parse_editor_content(editor_text);
+        let new_lines: Vec<NewLine> = self.parse_editor_content(editor_text);
 
         let mut flattened_filtered_lines = vec![];
 
@@ -34,6 +34,31 @@ impl DuplicateFinder {
         }
 
         flattened_filtered_lines.join("\n")
+    }
+
+    pub fn remove_search_substring(&mut self, editor_text: String) -> String {
+        if self.search_keyword.is_empty() {
+            return editor_text
+                .strip_suffix('\n')
+                .unwrap_or(&editor_text)
+                .to_string();
+        }
+
+        let new_lines: Vec<NewLine> = self.parse_editor_content(editor_text);
+
+        new_lines
+            .into_iter()
+            .filter_map(|line| {
+                if line.content == self.search_keyword {
+                    None
+                } else if let Some(stripped) = line.content.strip_prefix(&self.search_keyword) {
+                    Some(stripped.to_string())
+                } else {
+                    Some(line.content)
+                }
+            })
+            .collect::<Vec<_>>()
+            .join("\n")
     }
 }
 
@@ -88,7 +113,7 @@ mod line_search_should {
         "\n\nhi\nhi\nlow\ntnt\nlow\nspade\nhi",
         "\n\nhi\nhi\nlow\ntnt\nlow\nhi"
     )]
-    fn test_remove_duplicates(
+    fn test_remove_search_keyword(
         #[case] search_keyword: String,
         #[case] editor_text: String,
         #[case] expected_content: String,
@@ -101,6 +126,42 @@ mod line_search_should {
 
         // When
         let content = duplicate_finder.remove_search_keyword(editor_text);
+
+        // Then
+        pretty_assertions::assert_eq!(expected_content, content);
+    }
+
+    #[rstest]
+    #[case("", "", "")]
+    #[case("", "\n", "")]
+    #[case("", "\n\n", "\n")]
+    #[case("hi", "hi\nhi", "")]
+    #[case("hi", "hi\nhiyep\nlow", "yep\nlow")]
+    #[case("", "hi\nhiyep\nlow", "hi\nhiyep\nlow")]
+    #[case("high", "highyep\nhi\nhi\nlow", "yep\nhi\nhi\nlow")]
+    #[case(
+        "hi",
+        "\n\nhiyep\nhi\nlow\ntnt\nlow\nspade\nhi",
+        "\n\nyep\nlow\ntnt\nlow\nspade"
+    )]
+    #[case(
+        "spade",
+        "\n\nhi\nhi\nlow\ntnt\nlow\nspade\nhi",
+        "\n\nhi\nhi\nlow\ntnt\nlow\nhi"
+    )]
+    fn test_remove_search_substring(
+        #[case] search_keyword: String,
+        #[case] editor_text: String,
+        #[case] expected_content: String,
+    ) {
+        // Given
+        let mut duplicate_finder = DuplicateFinder {
+            search_keyword,
+            ..Default::default()
+        };
+
+        // When
+        let content = duplicate_finder.remove_search_substring(editor_text);
 
         // Then
         pretty_assertions::assert_eq!(expected_content, content);

@@ -66,6 +66,15 @@ impl DuplicateFinder {
                 self.find_search_keyword(self.get_editor_text());
                 Task::none()
             }
+            Message::FoundLinesSubStringRemovedPressed => {
+                let editor_content = self.get_editor_text();
+                let content = self.remove_prepend(editor_content);
+                self.refresh_editor(content);
+                let filtered_content = self.remove_search_substring(self.get_editor_text());
+                self.refresh_editor(filtered_content);
+                self.find_search_keyword(self.get_editor_text());
+                Task::none()
+            }
             Message::FoundLinesRemovedPressed => {
                 let editor_content = self.get_editor_text();
                 let content = self.remove_prepend(editor_content);

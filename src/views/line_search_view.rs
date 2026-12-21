@@ -21,6 +21,12 @@ impl DuplicateFinder {
             .push(button("Search").on_press(Message::FindLinesPressed))
             .padding(10)
             .spacing(10)
+            .push(
+                button("Remove Sub-String From Lines")
+                    .on_press(Message::FoundLinesSubStringRemovedPressed),
+            )
+            .padding(10)
+            .spacing(10)
             .push(button("Remove Found Lines").on_press(Message::FoundLinesRemovedPressed))
             .padding(10)
             .spacing(10);

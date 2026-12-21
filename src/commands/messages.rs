@@ -20,5 +20,6 @@ pub enum Message {
     DuplicateRemovePressed,
     SearchKeywordChanged(String),
     FindLinesPressed,
+    FoundLinesSubStringRemovedPressed,
     FoundLinesRemovedPressed,
 }
